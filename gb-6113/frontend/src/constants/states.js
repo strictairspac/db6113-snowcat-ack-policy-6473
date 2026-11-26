@@ -1,5 +1,5 @@
 export const States = Object.freeze({
-  queued: "等待执行", done: "已完成", failed: "执行失败",
+  queued: "等待执行", running: "执行中", interrupted: "中断待续", done: "已完成", failed: "执行失败",
 });
 
 export const Actions = Object.freeze({

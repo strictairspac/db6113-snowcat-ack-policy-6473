@@ -8,7 +8,13 @@ import { time } from "../utils/format.js";
 
 function reportState(run) {
   return el("div", {class: "stack", id: "run-state"}, status(run.status),
-    el("p", {}, run.status === "queued" ? "后台正在处理，页面会自动更新。" : run.failure || run.result?.summary),
+    el("p", {}, run.status === "queued"
+      ? "后台正在排队，页面会自动更新。"
+      : run.status === "running"
+        ? "后台正在按已落盘进度执行，页面会自动更新。"
+        : run.status === "interrupted"
+          ? "执行曾中断，将从已落盘进度续跑。"
+          : run.failure || run.result?.summary),
     run.status === "done" ? el("a", {class: "button", href: `#evidence/${run.id}`}, "查看业务证据") : null);
 }
 
@@ -24,13 +30,13 @@ export async function runsPage(config, route, signal) {
         const badge = document.querySelector(`[data-run="${next.id}"] .status`);
         if (badge) badge.replaceWith(status(next.status));
       }
-      return next.status === "queued";
+      return next.status === "queued" || next.status === "running" || next.status === "interrupted";
     } catch (error) {
       if (!signal.aborted) detail.append(el("p", {role: "alert"}, error.message));
       return false;
     }
   }
-  if (latest?.status === "queued") poll(refresh, signal);
+  if (["queued", "running", "interrupted"].includes(latest?.status)) poll(refresh, signal);
   return el("div", {class: "page"},
     pageHeading(config.modules[2], config.parameter_label),
     latest ? section(latest.case_title, detail) : detail,

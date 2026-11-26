@@ -42,7 +42,11 @@ def export(run_id: int):
         run = runs.get(db, run_id)
         if run["status"] != JobState.DONE:
             raise HTTPException(409, "没有可导出的执行结果")
-        run["review"] = reviews.get(db, run_id)
-    return Response(canonical_json(run), media_type="application/json", headers={
+        review = reviews.get(db, run_id)
+    # Whitelist the public run contract so internal lease/fence/checkpoint
+    # columns do not change the exported evidence document.
+    evidence = RunEntry.model_validate(run).model_dump(mode="json")
+    evidence["review"] = review
+    return Response(canonical_json(evidence), media_type="application/json", headers={
         "Content-Disposition": f"attachment; filename=evidence-{run_id}.json",
     })
